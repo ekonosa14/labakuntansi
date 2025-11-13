@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Form Penggunaan Lab Akuntansi</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: url('gmb.png') no-repeat center center fixed;
+      background-size: cover;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: rgba(255,255,255,0.93);
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      padding: 40px;
+      width: 100%;
+      max-width: 550px;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from {opacity:0; transform:translateY(20px);}
+      to {opacity:1; transform:translateY(0);}
+    }
+
+    h2 {
+      text-align: center;
+      color: #004aad;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    label {
+      display:block;
+      margin-top:12px;
+      font-weight:600;
+      color:#333;
+    }
+
+    input, select, textarea {
+      width:100%;
+      padding:10px;
+      margin-top:4px;
+      border:1px solid #ccc;
+      border-radius:10px;
+      font-size:14px;
+      transition:all 0.3s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline:none;
+      border-color:#007bff;
+      box-shadow:0 0 5px rgba(0,123,255,0.4);
+    }
+
+    button {
+      margin-top:24px;
+      padding:12px;
+      width:100%;
+      background:linear-gradient(90deg,#004aad,#ff4da6);
+      border:none;
+      border-radius:12px;
+      color:white;
+      font-weight:600;
+      font-size:16px;
+      cursor:pointer;
+      transition:0.3s;
+    }
+
+    button:hover {
+      transform:scale(1.05);
+      box-shadow:0 0 15px rgba(255,77,166,0.5);
+    }
+
+    #camera {
+      margin-top:20px;
+      text-align:center;
+    }
+
+    video, canvas {
+      border-radius:10px;
+      width:100%;
+      max-width:400px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    #msg {
+      display:none;
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.85);
+      color:white;
+      font-size:2rem;
+      font-weight:bold;
+      justify-content:center;
+      align-items:center;
+      z-index:999;
+      animation:fadeIn 0.6s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Form Penggunaan Lab Akuntansi</h2>
+    <form id="labForm">
+      <label>Nama Guru
+        <input type="text" name="nama_guru" required />
+      </label>
+
+      <label>Mata Pelajaran
+        <select name="mata_pelajaran" required>
+          <option value="">-- Pilih Mata Pelajaran --</option>
+          <option>Praktik Akuntansi</option>
+          <option>Komputer Akuntansi</option>
+          <option>Administrasi Pajak</option>
+          <option>Praktik Keuangan</option>
+        </select>
+      </label>
+
+      <label>Kelas
+        <select name="kelas" required>
+          <option>X AKL 1</option><option>X AKL 2</option>
+          <option>XI AKL 1</option><option>XI AKL 2</option>
+          <option>XII AKL 1</option><option>XII AKL 2</option>
+        </select>
+      </label>
+
+      <label>Jam Mulai
+        <input type="time" name="jam_mulai" required />
+      </label>
+
+      <label>Jam Selesai
+        <input type="time" name="jam_selesai" required />
+      </label>
+
+      <label>Jumlah PC
+        <input type="number" name="jumlah_pc" min="1" value="1" required />
+      </label>
+
+      <label>Keperluan
+        <input type="text" name="keperluan" placeholder="Contoh: Praktik, Ujian, Pelatihan" />
+      </label>
+
+      <label>Catatan
+        <textarea name="catatan" rows="2"></textarea>
+      </label>
+
+      <div id="camera">
+        <video id="video" autoplay></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+      </div>
+
+      <button type="submit">📸 Kirim</button>
+    </form>
+  </div>
+
+  <div id="msg">Maturnuwun 🙏 Data sudah tersimpan</div>
+
+  <script>
+    // === GANTI INI DENGAN URL PROXY-MU ===
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbPROXYKAMU/exec";
+
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const msg = document.getElementById('msg');
+    const form = document.getElementById('labForm');
+
+    // Aktifkan kamera
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => video.srcObject = stream)
+      .catch(err => alert("Tidak bisa mengakses kamera: " + err.message));
+
+    // Saat form dikirim
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Ambil gambar dari kamera
+      const ctx = canvas.getContext('2d');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const foto = canvas.toDataURL('image/png');
+
+      // Ambil semua data form
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.foto = foto;
+
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify(data),
+          headers: { "Content-Type": "application/json" }
+        });
+
+        const text = await res.text();
+        if (text.includes("Success")) {
+          msg.style.display = "flex";
+          setTimeout(() => window.location.reload(), 3000);
+          form.reset();
+        } else {
+          alert("Terjadi kesalahan saat mengirim data: " + text);
+        }
+      } catch (err) {
+        alert("Gagal mengirim: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
